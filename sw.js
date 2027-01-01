@@ -1,8 +1,8 @@
 "use strict";
 
 // Versiunea memoriei cache. Când modifici fișierele aplicației, schimbă numărul
-// (de exemplu v2), ca telefoanele să descarce versiunea nouă.
-const CACHE_NAME = 'vremea-v5';
+// (de exemplu v6), ca telefoanele să descarce versiunea nouă.
+const CACHE_NAME = 'vremea-v6';
 
 // Fișierele aplicației, salvate pentru funcționarea offline
 const APP_FILES = [
@@ -13,14 +13,21 @@ const APP_FILES = [
   './sw-register.js',
   './manifest.json',
   './icon.svg',
+  './icon-180.png',
   './icon-192.png',
   './icon-512.png',
-  './icon-180.png',
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_FILES))
+    caches.open(CACHE_NAME).then((cache) =>
+      // Fiecare fișier se salvează separat: dacă unul lipsește, celelalte rămân salvate
+      Promise.all(
+        APP_FILES.map((url) =>
+          cache.add(url).catch(() => { /* fișierul lipsă nu oprește instalarea */ })
+        )
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -41,7 +48,7 @@ self.addEventListener('fetch', (event) => {
 
   // Datele meteo nu se salvează: se cer mereu de la server
   if (url.origin !== self.location.origin) {
-    return; // browserul le tratează normal
+    return;
   }
 
   // Fișierele aplicației: din cache, iar dacă lipsesc, de pe internet
