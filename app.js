@@ -22,7 +22,8 @@ const els = {
 // Locația implicită, folosită doar dacă GPS-ul nu e disponibil
 const DEFAULT_LOCATION = { name: 'București', latitude: 44.4268, longitude: 26.1025 };
 
-const DAY_NAMES = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+// Zilele viitoare afișate în ecranul de prognoză (ziua 0 = azi, nu se afișează)
+const FORECAST_LABELS = ['Mâine', 'Poimâine', 'Răspoimâine'];
 
 // ---------- Iconițe SVG (fără animații) ----------
 const ICONS = {
@@ -151,13 +152,6 @@ function showScreen(name) {
   els.screenForecast.hidden = today;
 }
 
-function dayLabel(dateStr, index) {
-  if (index === 0) return 'Azi';
-  if (index === 1) return 'Mâine';
-  const d = new Date(dateStr + 'T12:00:00');
-  return DAY_NAMES[d.getDay()];
-}
-
 function safeNumber(value) {
   const n = Number(value);
   return Number.isFinite(n) ? Math.round(n) : '--';
@@ -176,10 +170,10 @@ function renderWeather(data, locationName) {
     safeNumber(cur.wind_speed_10m) + ' km/h';
   applyTheme(info.theme);
 
-  // Prognoza pe 3 zile, construită cu DOM (fără innerHTML)
+  // Prognoza pentru mâine, poimâine și răspoimâine (zilele 1, 2 și 3)
   const d = data.daily;
   els.dayList.textContent = '';
-  for (let i = 0; i < 3; i++) {
+  for (let i = 1; i <= 3; i++) {
     const dayInfo = describeWeather(Number(d.weather_code[i]));
 
     const card = document.createElement('div');
@@ -193,7 +187,7 @@ function renderWeather(data, locationName) {
     info2.className = 'day-info';
     const name = document.createElement('div');
     name.className = 'day-name';
-    name.textContent = dayLabel(d.time[i], i);
+    name.textContent = FORECAST_LABELS[i - 1];
     const desc = document.createElement('div');
     desc.className = 'day-desc';
     desc.textContent = dayInfo.text;
@@ -226,21 +220,32 @@ function fetchWeather(lat, lon) {
     `?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
     '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
-    '&timezone=auto&forecast_days=3';
+    '&timezone=auto&forecast_days=4';
   return fetchJSON(url);
 }
 
-// Numele locației din coordonate (GPS)
+// Numele real al locației din coordonate (GPS), cu mai multe variante de rezervă
 async function reverseName(lat, lon) {
   try {
     const j = await fetchJSON(
       'https://api.bigdatacloud.net/data/reverse-geocode-client' +
       `?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=ro`
     );
-    return String(j.city || j.locality || j.principalSubdivision || 'Locația mea');
+    const adminNames = (j.localityInfo && j.localityInfo.administrative) || [];
+    // Ordinea: localitate, apoi numele unității administrative mai mici, apoi județ
+    const candidates = [
+      j.city,
+      j.locality,
+      ...adminNames.slice().reverse().map((a) => a.name),
+      j.principalSubdivision,
+      j.countryName,
+    ];
+    const found = candidates.find((c) => typeof c === 'string' && c.trim() !== '');
+    if (found) return found.trim();
   } catch {
-    return 'Locația mea';
+    // Dacă serviciul eșuează, folosim coordonatele mai jos
   }
+  return `${lat.toFixed(2)}, ${lon.toFixed(2)}`;
 }
 
 // Căutare oraș după nume
@@ -266,7 +271,7 @@ async function loadLocation(loc, label) {
   }
 }
 
-function useGPS() {
+async function useGPS() {
   if (!navigator.geolocation) {
     setStatus('GPS-ul nu este disponibil. Folosesc orașul implicit.');
     return loadLocation(DEFAULT_LOCATION);
@@ -275,6 +280,7 @@ function useGPS() {
   navigator.geolocation.getCurrentPosition(
     async (pos) => {
       const { latitude, longitude } = pos.coords;
+      setStatus('Se determină numele locației...');
       const name = await reverseName(latitude, longitude);
       loadLocation({ latitude, longitude, name }, name);
     },
