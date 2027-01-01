@@ -22,8 +22,17 @@ const els = {
 // Locația implicită, folosită doar dacă GPS-ul nu e disponibil
 const DEFAULT_LOCATION = { name: 'București', latitude: 44.4268, longitude: 26.1025 };
 
-// Zilele viitoare afișate în ecranul de prognoză (ziua 0 = azi, nu se afișează)
-const FORECAST_LABELS = ['Mâine', 'Poimâine', 'Răspoimâine'];
+// Numele zilelor și lunilor în română, pentru afișarea datelor
+const DAY_NAMES_RO = ['Duminică', 'Luni', 'Marți', 'Miercuri', 'Joi', 'Vineri', 'Sâmbătă'];
+const MONTHS_RO = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie',
+  'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+
+// Transformă „2027-01-13” în „Luni, 13 ianuarie”
+function formatDayLabel(dateStr) {
+  const [y, m, day] = dateStr.split('-').map(Number);
+  const d = new Date(y, m - 1, day, 12);
+  return `${DAY_NAMES_RO[d.getDay()]}, ${day} ${MONTHS_RO[m - 1]}`;
+}
 
 // ---------- Iconițe SVG (fără animații) ----------
 const ICONS = {
@@ -187,7 +196,7 @@ function renderWeather(data, locationName) {
     info2.className = 'day-info';
     const name = document.createElement('div');
     name.className = 'day-name';
-    name.textContent = FORECAST_LABELS[i - 1];
+    name.textContent = formatDayLabel(d.time[i]);
     const desc = document.createElement('div');
     desc.className = 'day-desc';
     desc.textContent = dayInfo.text;
