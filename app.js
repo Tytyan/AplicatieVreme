@@ -154,11 +154,16 @@ function setStatus(msg) {
 }
 
 function showScreen(name) {
-  const today = name === 'today';
-  els.screenToday.classList.toggle('active', today);
-  els.screenForecast.classList.toggle('active', !today);
-  els.screenToday.hidden = !today;
-  els.screenForecast.hidden = today;
+  const screens = {
+    today: els.screenToday,
+    forecast: els.screenForecast,
+    detail: document.getElementById('screenDetail'),
+  };
+  Object.entries(screens).forEach(([key, el]) => {
+    const on = key === name;
+    el.classList.toggle('active', on);
+    el.hidden = !on;
+  });
 }
 
 function safeNumber(value) {
@@ -166,7 +171,10 @@ function safeNumber(value) {
   return Number.isFinite(n) ? Math.round(n) : '--';
 }
 
+let lastData = null;
+
 function renderWeather(data, locationName) {
+  lastData = data;
   const cur = data.current;
   const info = describeWeather(Number(cur.weather_code));
 
@@ -212,9 +220,71 @@ function renderWeather(data, locationName) {
       })
     );
 
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    card.addEventListener('click', () => openDay(i));
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') openDay(i); });
+
     card.append(icon, info2, temps);
     els.dayList.appendChild(card);
   }
+}
+
+// ---------- Ecranul cu dimineața, prânzul și noaptea ----------
+const SLOTS = [
+  { label: 'Dimineața', hour: '08' },
+  { label: 'La prânz', hour: '14' },
+  { label: 'Noaptea', hour: '22' },
+];
+
+function openDay(i) {
+  if (!lastData || !lastData.hourly) return;
+  const date = lastData.daily.time[i];
+  const h = lastData.hourly;
+
+  document.getElementById('detailTitle').textContent = formatDayLabel(date);
+  const list = document.getElementById('slotList');
+  list.textContent = '';
+
+  SLOTS.forEach((slot) => {
+    const idx = h.time.indexOf(`${date}T${slot.hour}:00`);
+    const ok = idx >= 0;
+    const info = describeWeather(ok ? Number(h.weather_code[idx]) : 3);
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+
+    const icon = document.createElement('div');
+    icon.className = 'day-icon';
+    setIcon(icon, info.icon);
+
+    const text = document.createElement('div');
+    text.className = 'day-info';
+    const name = document.createElement('div');
+    name.className = 'day-name';
+    name.textContent = slot.label + ', ' + slot.hour + ':00';
+    const desc = document.createElement('div');
+    desc.className = 'day-desc';
+    desc.textContent = ok
+      ? info.text + ' · Vânt ' + safeNumber(h.wind_speed_10m[idx]) + ' km/h'
+      : 'Date indisponibile';
+    text.append(name, desc);
+
+    const temps = document.createElement('div');
+    temps.className = 'day-temps';
+    temps.append(
+      ok ? safeNumber(h.temperature_2m[idx]) + '°' : '--',
+      Object.assign(document.createElement('span'), {
+        className: 'min',
+        textContent: ok ? ' se simte ' + safeNumber(h.apparent_temperature[idx]) + '°' : '',
+      })
+    );
+
+    card.append(icon, text, temps);
+    list.appendChild(card);
+  });
+
+  showScreen('detail');
 }
 
 // ---------- Date de la serviciile meteo (fără cheie API) ----------
@@ -229,6 +299,7 @@ function fetchWeather(lat, lon) {
     `?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}` +
     '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m' +
     '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+    '&hourly=weather_code,temperature_2m,apparent_temperature,wind_speed_10m' +
     '&timezone=auto&forecast_days=4';
   return fetchJSON(url);
 }
@@ -319,6 +390,7 @@ els.searchForm.addEventListener('submit', async (e) => {
   }
 });
 
+document.getElementById('detailBackBtn').addEventListener('click', () => showScreen('forecast'));
 els.gpsBtn.addEventListener('click', useGPS);
 els.showForecastBtn.addEventListener('click', () => showScreen('forecast'));
 els.backBtn.addEventListener('click', () => showScreen('today'));

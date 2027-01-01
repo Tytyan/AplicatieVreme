@@ -2,7 +2,7 @@
 
 // Versiunea memoriei cache. Când modifici fișierele aplicației, schimbă numărul
 // (de exemplu v6), ca telefoanele să descarce versiunea nouă.
-const CACHE_NAME = 'vremea-v6';
+const CACHE_NAME = 'vremea-v7';
 
 // Fișierele aplicației, salvate pentru funcționarea offline
 const APP_FILES = [
