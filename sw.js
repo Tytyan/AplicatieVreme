@@ -2,7 +2,7 @@
 
 // Versiunea memoriei cache. Când modifici fișierele aplicației, schimbă numărul
 // (de exemplu v2), ca telefoanele să descarce versiunea nouă.
-const CACHE_NAME = 'vremea-v1';
+const CACHE_NAME = 'vremea-v2.1';
 
 // Fișierele aplicației, salvate pentru funcționarea offline
 const APP_FILES = [
@@ -13,6 +13,9 @@ const APP_FILES = [
   './sw-register.js',
   './manifest.json',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './icon-180.png',
 ];
 
 self.addEventListener('install', (event) => {
