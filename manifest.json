@@ -1,0 +1,22 @@
+{
+  "name": "Vremea",
+  "short_name": "Vremea",
+  "description": "Vremea de azi și prognoza pentru următoarele trei zile",
+  "lang": "ro",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./index.html",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#4a90d9",
+  "theme_color": "#4a90d9",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
